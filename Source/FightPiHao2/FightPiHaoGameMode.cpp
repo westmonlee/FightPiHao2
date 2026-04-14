@@ -8,6 +8,7 @@
 #include "TimerManager.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
+#include "Engine/StaticMeshActor.h"
 
 AFightPiHaoGameMode::AFightPiHaoGameMode()
 {
@@ -24,14 +25,22 @@ void AFightPiHaoGameMode::BeginPlay()
 	Super::BeginPlay();
 	EnsurePlayerStartExists();
 
-	// Auto-generate the level if no LevelGenerator exists
-	TArray<AActor*> ExistingGenerators;
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), ALevelGenerator::StaticClass(), ExistingGenerators);
-	if (ExistingGenerators.Num() == 0)
+	// If the level is already baked (has many StaticMeshActors saved into the umap), skip runtime generation.
+	// Otherwise, spawn a LevelGenerator to build the arena on the fly.
+	TArray<AActor*> BakedMeshes;
+	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AStaticMeshActor::StaticClass(), BakedMeshes);
+	const bool bIsBaked = BakedMeshes.Num() > 4;
+
+	if (!bIsBaked)
 	{
-		FActorSpawnParameters SpawnParams;
-		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		GetWorld()->SpawnActor<ALevelGenerator>(ALevelGenerator::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+		TArray<AActor*> ExistingGenerators;
+		UGameplayStatics::GetAllActorsOfClass(GetWorld(), ALevelGenerator::StaticClass(), ExistingGenerators);
+		if (ExistingGenerators.Num() == 0)
+		{
+			FActorSpawnParameters SpawnParams;
+			SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			GetWorld()->SpawnActor<ALevelGenerator>(ALevelGenerator::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+		}
 	}
 
 	// Keep trying shortly after startup in case possession happens before runtime-generated spawn points are ready.

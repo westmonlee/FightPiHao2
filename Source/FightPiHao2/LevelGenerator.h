@@ -17,6 +17,11 @@ public:
 
 	virtual void BeginPlay() override;
 
+	// Editor-callable: generate the whole level (floor, walls, obstacles, sky, lighting, PlayerStart).
+	// Used by the bake Python script to persist the layout into MainMap.
+	UFUNCTION(CallInEditor, BlueprintCallable, Category = "Level")
+	void GenerateAll();
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
 	float ArenaSize = 8000.f;
 

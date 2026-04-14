@@ -78,6 +78,19 @@ void ALevelGenerator::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// If the level has already been baked (contains static mesh actors), skip runtime generation.
+	TArray<AActor*> Existing;
+	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AStaticMeshActor::StaticClass(), Existing);
+	if (Existing.Num() > 4)
+	{
+		return;
+	}
+
+	GenerateAll();
+}
+
+void ALevelGenerator::GenerateAll()
+{
 	GenerateFloor();
 	GenerateWalls();
 	GenerateObstacles();
