@@ -76,6 +76,30 @@ void AProjectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimi
 	{
 		FPointDamageEvent DamageEvent(Damage, Hit, GetActorForwardVector(), nullptr);
 		OtherActor->TakeDamage(Damage, DamageEvent, GetInstigatorController(), this);
+
+		// Leave a white liquid splat attached to the victim
+		UStaticMesh* SphereMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+		UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		if (SphereMesh && OtherComp)
+		{
+			UStaticMeshComponent* Splat = NewObject<UStaticMeshComponent>(OtherActor);
+			Splat->SetStaticMesh(SphereMesh);
+			Splat->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Splat->SetCastShadow(false);
+			Splat->SetupAttachment(OtherComp);
+			Splat->RegisterComponent();
+			// Flattened splat, oriented against the surface normal
+			const float S = FMath::FRandRange(0.18f, 0.28f);
+			Splat->SetWorldRotation(Hit.ImpactNormal.Rotation());
+			Splat->SetWorldLocation(Hit.ImpactPoint + Hit.ImpactNormal * 2.f);
+			Splat->SetWorldScale3D(FVector(S * 0.25f, S, S));
+			if (BaseMat)
+			{
+				UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(BaseMat, Splat);
+				M->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.98f, 0.94f));
+				Splat->SetMaterial(0, M);
+			}
+		}
 	}
 
 	Destroy();

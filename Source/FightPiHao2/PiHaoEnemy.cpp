@@ -81,12 +81,13 @@ APiHaoEnemy::APiHaoEnemy()
 	RightEye->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (SphereFinder.Succeeded()) RightEye->SetStaticMesh(SphereFinder.Object);
 
-	// ---- FACE (thin Cube in front of head — cube's front face naturally points +X, no rotation needed) ----
+	// ---- FACE (thin Cube — cube's +X face naturally points forward, no rotation quirks) ----
+	// Attached to capsule so we can freely position over the upper body cylinder.
+	// Cube default is 100x100x100; scale 1.2 → 120x120 billboard (2x previous), 2 units thick.
 	FacePlane = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FacePlane"));
-	FacePlane->SetupAttachment(HeadMesh);
-	FacePlane->SetRelativeLocation(FVector(90.f, 0.f, 0.f));
-	// Cube default is 100x100x100. Scale to a ~60x60 billboard, 2 units thick (X axis).
-	FacePlane->SetRelativeScale3D(FVector(0.02f, 0.6f, 0.6f));
+	FacePlane->SetupAttachment(GetCapsuleComponent());
+	FacePlane->SetRelativeLocation(FVector(50.f, 0.f, 35.f));
+	FacePlane->SetRelativeScale3D(FVector(0.02f, 1.2f, 1.2f));
 	FacePlane->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	FacePlane->CastShadow = false;
 	if (CubeFinder.Succeeded()) FacePlane->SetStaticMesh(CubeFinder.Object);
