@@ -5,6 +5,8 @@
 #include "Engine/Canvas.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
+#include "TimerManager.h"
+#include "Engine/World.h"
 
 AFightPiHaoHUD::AFightPiHaoHUD()
 {
@@ -95,13 +97,20 @@ void AFightPiHaoHUD::DrawDeathScreen()
 		FInputModeGameAndUI InputMode;
 		PC->SetInputMode(InputMode);
 
-		if (PC->WasInputKeyJustPressed(EKeys::SpaceBar)
+		if (!bRestartPending && (PC->WasInputKeyJustPressed(EKeys::SpaceBar)
 			|| PC->WasInputKeyJustPressed(EKeys::Enter)
 			|| PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)
 			|| PC->WasInputKeyJustPressed(EKeys::RightMouseButton)
-			|| PC->WasInputKeyJustPressed(EKeys::Escape))
+			|| PC->IsInputKeyDown(EKeys::AnyKey)))
 		{
-			OnAnyKeyPressed(EKeys::AnyKey);
+			bRestartPending = true;
+			UGameplayStatics::SetGlobalTimeDilation(GetWorld(), 1.0f);
+			// Defer OpenLevel to next tick — calling it inside DrawHUD destroys the HUD mid-render and crashes.
+			FTimerHandle RestartHandle;
+			GetWorldTimerManager().SetTimer(RestartHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+			{
+				UGameplayStatics::OpenLevel(GetWorld(), FName(TEXT("MainMap")));
+			}), 0.01f, false);
 			return;
 		}
 	}

@@ -25,6 +25,9 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Projectile")
 	UStaticMeshComponent* MeshComponent;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Projectile")
+	UStaticMeshComponent* TrailMesh;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Damage")
 	float Damage = 25.f;
 

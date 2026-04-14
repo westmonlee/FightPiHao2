@@ -12,7 +12,7 @@ AProjectile::AProjectile()
 	PrimaryActorTick.bCanEverTick = false;
 
 	CollisionComponent = CreateDefaultSubobject<USphereComponent>(TEXT("SphereComponent"));
-	CollisionComponent->InitSphereRadius(5.f);
+	CollisionComponent->InitSphereRadius(10.f);
 	CollisionComponent->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 	CollisionComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	CollisionComponent->SetGenerateOverlapEvents(false);
@@ -20,9 +20,10 @@ AProjectile::AProjectile()
 	RootComponent = CollisionComponent;
 
 	// Main liquid blob mesh
+	// Elongated teardrop shape in direction of motion (ProjectileMovement rotates actor to velocity)
 	MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MeshComponent"));
 	MeshComponent->SetupAttachment(CollisionComponent);
-	MeshComponent->SetRelativeScale3D(FVector(0.15f, 0.15f, 0.15f));
+	MeshComponent->SetRelativeScale3D(FVector(0.7f, 0.3f, 0.3f));
 	MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	MeshComponent->CastShadow = false;
 
@@ -31,6 +32,15 @@ AProjectile::AProjectile()
 	{
 		MeshComponent->SetStaticMesh(SphereMesh.Object);
 	}
+
+	// Secondary trailing blob for liquid stream feel
+	TrailMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TrailMesh"));
+	TrailMesh->SetupAttachment(CollisionComponent);
+	TrailMesh->SetRelativeLocation(FVector(-14.f, 0.f, 0.f));
+	TrailMesh->SetRelativeScale3D(FVector(0.4f, 0.22f, 0.22f));
+	TrailMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	TrailMesh->CastShadow = false;
+	if (SphereMesh.Succeeded()) TrailMesh->SetStaticMesh(SphereMesh.Object);
 
 	ProjectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileMovement"));
 	ProjectileMovement->UpdatedComponent = CollisionComponent;
@@ -49,21 +59,14 @@ void AProjectile::BeginPlay()
 	Super::BeginPlay();
 	SetLifeSpan(LifeSpan);
 
-	// Apply milky white translucent material
-	if (MeshComponent)
+	// Apply milky white material to both blobs
+	UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	if (BaseMat)
 	{
-		UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		if (BaseMat)
-		{
-			UMaterialInstanceDynamic* LiquidMat = UMaterialInstanceDynamic::Create(BaseMat, this);
-			// White-milky color with slight warmth
-			LiquidMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.95f, 0.93f, 0.88f));
-			MeshComponent->SetMaterial(0, LiquidMat);
-		}
-
-		// Slightly randomize scale for organic liquid feel
-		float RandScale = FMath::FRandRange(0.12f, 0.18f);
-		MeshComponent->SetRelativeScale3D(FVector(RandScale, RandScale * 0.8f, RandScale));
+		UMaterialInstanceDynamic* LiquidMat = UMaterialInstanceDynamic::Create(BaseMat, this);
+		LiquidMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.98f, 0.96f, 0.92f));
+		if (MeshComponent) MeshComponent->SetMaterial(0, LiquidMat);
+		if (TrailMesh) TrailMesh->SetMaterial(0, LiquidMat);
 	}
 }
 

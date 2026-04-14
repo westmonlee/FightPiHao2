@@ -81,17 +81,15 @@ APiHaoEnemy::APiHaoEnemy()
 	RightEye->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (SphereFinder.Succeeded()) RightEye->SetStaticMesh(SphereFinder.Object);
 
-	// ---- FACE PLANE (photo of 屁豪 on the front) ----
+	// ---- FACE (thin Cube in front of head — cube's front face naturally points +X, no rotation needed) ----
 	FacePlane = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FacePlane"));
 	FacePlane->SetupAttachment(HeadMesh);
-	// Position in front of the head, facing forward. Plane default faces up (+Z), so rotate to face +X (forward)
-	FacePlane->SetRelativeLocation(FVector(52.f, 0.f, 0.f));
-	// Plane default normal is +Z. Pitch=90 rotates normal to +X (forward); Roll=90 keeps texture upright.
-	FacePlane->SetRelativeRotation(FRotator(90.f, 0.f, 90.f));
-	FacePlane->SetRelativeScale3D(FVector(0.6f, 0.6f, 0.6f));
+	FacePlane->SetRelativeLocation(FVector(90.f, 0.f, 0.f));
+	// Cube default is 100x100x100. Scale to a ~60x60 billboard, 2 units thick (X axis).
+	FacePlane->SetRelativeScale3D(FVector(0.02f, 0.6f, 0.6f));
 	FacePlane->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	FacePlane->CastShadow = false;
-	if (PlaneFinder.Succeeded()) FacePlane->SetStaticMesh(PlaneFinder.Object);
+	if (CubeFinder.Succeeded()) FacePlane->SetStaticMesh(CubeFinder.Object);
 }
 
 void APiHaoEnemy::BeginPlay()

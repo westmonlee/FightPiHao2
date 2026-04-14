@@ -30,6 +30,7 @@ protected:
 private:
 	// Death screen - listen for any key to restart
 	bool bWaitingForRestart = false;
+	bool bRestartPending = false;
 
 	UFUNCTION()
 	void OnAnyKeyPressed(FKey Key);
